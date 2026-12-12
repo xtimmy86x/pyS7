@@ -1,6 +1,6 @@
 # Compatibility
 
-This matrix records evidence for the upcoming pyS7 3.0 release. Protocol
+This matrix records compatibility evidence for pyS7. Protocol
 support does not by itself prove compatibility with every CPU, firmware,
 security setting, or DB layout.
 
@@ -26,7 +26,7 @@ security setting, or DB layout.
 | S7-200 Smart | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ❌ | ⚠️ | Expected S7 protocol compatibility, but not currently hardware-verified in this repository. |
 | S7-300 | ✅ | ✅ | 🧪 | ⚠️ | ❌ | 🧪 | Maintainer hardware use confirms basic reads and writes; feature-level coverage remains conservative. |
 | S7-400 | ⚠️ | ⚠️ | 🧪 | ⚠️ | ❌ | 🧪 | Packet/logic tests cover the common protocol paths, not a recorded S7-400 hardware run. |
-| S7-1200 | ✅ | ✅ | 🧪 | ⚠️ | ⚠️ | ✅ | Maintainer hardware use confirms basic reads and writes, and repository notes record CPU-information testing. Absolute DB access is configuration-dependent. |
+| S7-1200 | ✅ | ✅ | 🧪 | ⚠️ | ⚠️ | ✅ | The maintainer verified basic reads and writes, including [TIME_OF_DAY](#time_of_day-hardware-evidence). Repository notes also record CPU-information testing. Absolute DB access is configuration-dependent. |
 | S7-1500 | ✅ | ✅ | 🧪 | ⚠️ | ⚠️ | 🧪 | Maintainer hardware use confirms basic reads and writes; feature-level coverage remains conservative and configuration-dependent. |
 | LOGO! 0BA7 | ✅ | ✅ | 🧪 | ❌ | ❌ | ❌ | Maintainer hardware use confirms basic reads and writes; limited/legacy addressing and TSAP configuration are device-dependent. |
 | LOGO! 0BA8 | ✅ | ✅ | 🧪 | ❌ | ❌ | ❌ | Maintainer hardware use confirms basic reads and writes; limited/legacy addressing and TSAP configuration are device-dependent. |
@@ -36,6 +36,17 @@ S7-1500, LOGO! 0BA7, and LOGO! 0BA8. Feature-column evidence is intentionally
 separate and conservative: automated tests exercise shared read/write, BIT,
 STRING/WSTRING, PDU, TSAP, and SZL protocol logic without identifying a
 physical PLC family.
+
+## TIME_OF_DAY hardware evidence
+
+The maintainer verified both reading and writing Siemens `TIME_OF_DAY` (`TOD`)
+on a physical S7-1200 and confirmed that the values were correct. This
+hardware result applies to the tested S7-1200. The exact CPU model and
+firmware were not recorded.
+
+Automated tests use an in-memory PLC to exercise arrays, mixed reads,
+optimized and detailed operations, and batch rollback. These tests cover
+both synchronous and asynchronous clients.
 
 ## WSTRING hardware evidence
 
@@ -78,7 +89,7 @@ values at the caller when they cannot fit the negotiated PDU.
 
 ## Python
 
-| Python | Upcoming pyS7 3.0 |
+| Python | pyS7 3.2 |
 |---|---|
 | 3.8 | ❌ unsupported; use pyS7 2.x or upgrade Python |
 | 3.9 | ❌ unsupported; use pyS7 2.x or upgrade Python |

@@ -1,6 +1,6 @@
 import random
 import struct
-from datetime import timedelta
+from datetime import time, timedelta
 from typing import (
     Dict,
     List,
@@ -9,12 +9,11 @@ from typing import (
     Sequence,
     Tuple,
     Union,
-    cast,
     runtime_checkable,
 )
 
 from ._string import encode_string
-from ._time import timedelta_to_milliseconds
+from ._time import timedelta_to_milliseconds, tod_to_milliseconds
 from ._wstring import encode_wstring
 from .constants import (
     COTP_CR_LENGTH,
@@ -67,8 +66,10 @@ Value = Union[
     float,
     str,
     timedelta,
+    time,
     Tuple[Union[bool, int, float], ...],
     Tuple[timedelta, ...],
+    Tuple[time, ...],
 ]
 
 
@@ -503,20 +504,12 @@ class WriteRequest(Request):
                 new_length = tag.length * DataTypeSize[tag.data_type] * 8
                 packed_data = _pack_numeric_data(data, "d", tag.length)  # type: ignore[arg-type]
 
-            elif tag.data_type == DataType.TIME:
+            elif tag.data_type in (DataType.TIME, DataType.TOD):
                 transport_size = DataTypeData.BYTE_WORD_DWORD
                 new_length = tag.size() * 8
-                time_values = data if isinstance(data, tuple) else (data,)
-                if len(time_values) != tag.length:
-                    raise ValueError(
-                        f"TIME array length must be {tag.length}, got {len(time_values)}"
-                    )
+                fmt = "i" if tag.data_type == DataType.TIME else "I"
                 packed_data = struct.pack(
-                    f">{tag.length}i",
-                    *(
-                        timedelta_to_milliseconds(cast(timedelta, value))
-                        for value in time_values
-                    ),
+                    f">{tag.length}{fmt}", *_time_milliseconds(tag, data)
                 )
 
             else:
@@ -808,7 +801,7 @@ def prepare_optimized_requests(
 def prepare_write_requests_and_values(
     tags: Sequence[S7Tag], values: Sequence[Value], max_pdu: int
 ) -> Tuple[List[List[S7Tag]], List[List[Value]]]:
-    # Validate every TIME value before splitting requests, so a local error in a
+    # Validate TIME and TOD values before splitting requests, so a local error in a
     # later PDU can never cause a partial network write.
     validate_time_values(tags, values)
 
@@ -878,17 +871,25 @@ def validate_string_values(tags: Sequence[S7Tag], values: Sequence[Value]) -> No
             encode_string(value, tag)  # type: ignore[arg-type]
 
 
+def _time_milliseconds(tag: S7Tag, value: Value) -> tuple[int, ...]:
+    items = value if isinstance(value, tuple) else (value,)
+    if len(items) != tag.length:
+        raise ValueError(
+            f"{tag.data_type.name} array length must be {tag.length}, got {len(items)}"
+        )
+    convert = (
+        timedelta_to_milliseconds
+        if tag.data_type == DataType.TIME
+        else tod_to_milliseconds
+    )
+    return tuple(convert(item) for item in items)
+
+
 def validate_time_values(tags: Sequence[S7Tag], values: Sequence[Value]) -> None:
-    """Validate every TIME value in an operation before any request is sent."""
+    """Validate all TIME and TOD values before sending any writes."""
     for tag, value in zip(tags, values, strict=False):
-        if tag.data_type == DataType.TIME:
-            time_values = value if isinstance(value, tuple) else (value,)
-            if len(time_values) != tag.length:
-                raise ValueError(
-                    f"TIME array length must be {tag.length}, got {len(time_values)}"
-                )
-            for time_value in time_values:
-                timedelta_to_milliseconds(time_value)  # type: ignore[arg-type]
+        if tag.data_type in (DataType.TIME, DataType.TOD):
+            _time_milliseconds(tag, value)
 
 
 class SZLRequest(Request):

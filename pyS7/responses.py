@@ -4,6 +4,7 @@ from typing import Any, Dict, List, Optional, Protocol, Tuple, Union, runtime_ch
 
 # Forward declaration for extract_bit_from_byte (defined later in this file)
 # This allows us to reference it in type hints and avoid circular imports
+from ._time import decode_tod
 from .constants import (
     COTP_PDU_TYPE_CC,
     READ_RES_OVERHEAD,
@@ -393,6 +394,14 @@ def _parse_read_response(bytes_response: bytes, tags: List[S7Tag]) -> List[Value
                 )
                 offset += tag.size()
 
+            elif tag.data_type == DataType.TOD:
+                # A short item must never consume the next item's header.
+                length = struct.unpack_from(">H", bytes_response, offset - 2)[0]
+                if length != tag.size() * 8:
+                    raise S7ProtocolError(f"{tag}: invalid TOD length of {length} bits")
+                data = decode_tod(bytes_response, offset, tag.length)
+                offset += tag.size()
+
             elif tag.data_type == DataType.TIME:
                 milliseconds = struct.unpack_from(
                     f">{tag.length}i", bytes_response, offset
@@ -541,6 +550,11 @@ def _parse_optimized_read_response(
 
                 elif dt == DataType.WSTRING:
                     value = _parse_wstring(mv, abs_off, tag.length)
+
+                elif dt == DataType.TOD:
+                    if rel < 0 or rel + tag.size() > data_length:
+                        raise S7ProtocolError(f"{tag}: TOD outside packed data")
+                    value = decode_tod(mv, abs_off, tag.length)
 
                 elif dt == DataType.TIME:
                     milliseconds = unpack_from(f">{tag.length}i", mv, abs_off)

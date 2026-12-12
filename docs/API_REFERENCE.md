@@ -38,7 +38,13 @@ Complete reference for pyS7 data types, address formats, and supported operation
 | **CHAR** | 1 byte | Latin-1 | `str` | Single-byte character or character array |
 | **STRING** | Variable | 0-254 chars | `str` | Latin-1 string (1 byte/char + 2 byte header) |
 | **WSTRING** | Variable | 0-254 declared UTF-16 code units | `str` | UTF-16-BE; characters use one or two code units, plus a 4-byte header |
+
+### Time Types
+
+| Type | Size | Range | Python Type | Description |
+|------|------|-------|-------------|-------------|
 | **TIME** | 4 bytes | −2,147,483,648 to 2,147,483,647 ms | `datetime.timedelta` | Signed big-endian milliseconds; exact millisecond precision |
+| **TOD** | 4 bytes | 00:00:00.000 to 23:59:59.999 | `datetime.time` | Unsigned big-endian milliseconds since midnight |
 
 ## Address Format
 
@@ -96,6 +102,33 @@ The storage range is signed 32-bit milliseconds (−2,147,483,648 through
 sub-millisecond values are rejected without rounding or truncation, and an
 integer millisecond count is not accepted. For 3.1.0, parsed `TIME` addresses
 are deliberately DB-only.
+
+### TIME_OF_DAY (TOD)
+
+`DB1,TOD104` and `DB1,TIME_OF_DAY104` select the same `DataType.TOD` field.
+String addresses are case-insensitive and restricted to DB memory. Direct
+reads use the S7ANY DWORD transport. Writes transfer four bytes per element.
+The PLC field remains a `TIME_OF_DAY` variable.
+
+Both clients accept a `datetime.time` for a single value. Use an `S7Tag`
+with an element count and a tuple of times for an array.
+
+```python
+from datetime import time
+from pyS7 import DataType, MemoryArea, S7Tag
+
+schedule = S7Tag(MemoryArea.DB, 1, DataType.TOD, 104, 0, 2)
+client.write([schedule], [(time(6, 30), time(22, 15))])
+start, stop = client.read([schedule])[0]
+```
+
+- Writes reject integers, strings and durations with `TypeError`. A timezone,
+  a fractional millisecond or an incorrect element count raises `ValueError`.
+- Values from 0 to 86,399,999 ms are valid. A value outside this range raises
+  `S7ProtocolError` on a regular read. With `read_detailed()`, the affected tag
+  has `success=False` and other valid tags remain available.
+- `TOD` carries no date, timezone or daylight-saving information. Writing it
+  does not synchronize the CPU system clock.
 
 ## Memory Areas
 
@@ -174,6 +207,7 @@ Complete table mapping pyS7 addresses to Step7/TIA Portal equivalents:
 | `DB17,W4` | `DB17.DBW4` | Word | Unsigned 16-bit number at byte 4 of DB 17 |
 | `DB103,DI13` | `DB103.DBD13` | DInt | Signed 32-bit number at byte 13 of DB 103 |
 | `DB51,DW6` | `DB51.DBD6` | DWord | Unsigned 32-bit number at byte 6 of DB 51 |
+| `DB1,TOD104` or `DB1,TIME_OF_DAY104` | `DB1.DBD104` | Time_of_Day | Time of day at byte 104 of DB 1 |
 | `DB21,R14` | `DB21.DBD14` | Real | Floating point 32-bit number at byte 14 of DB 21 |
 | `DB21,LR14` | `DB21.DBD14` | LReal | Floating point 64-bit number at byte 14 of DB 21 |
 | `DB102,S10.15` | - | String | String of length 15 starting at byte 10 of DB 102 |

@@ -25,6 +25,7 @@ pyS7 is a lightweight, pure Python library that implements the Siemens S7 commun
 - **Optimized multi-variable reads** – Automatically groups contiguous tags to reduce network requests
 - **Automatic chunking** – Transparently splits large STRING/WSTRING reads exceeding PDU size
 - **Siemens TIME** – DB `TIME` values represented by exact `datetime.timedelta` values
+- **Siemens TIME_OF_DAY** – Read and write DB clock values as `datetime.time`
 - **CPU diagnostics** – Read PLC status (RUN/STOP) and information (model, firmware) via SZL protocol
 - **Broad compatibility** – Supports S7-200/300/400/1200/1500 series
 - **Validated protocol core** – Extensive automated tests and strict type checking
@@ -252,6 +253,22 @@ client.write(["DB1,TIME100"], [timedelta(seconds=1)])
 with exact millisecond precision; integers and sub-millisecond values are
 rejected rather than converted, rounded, or truncated. The 3.1.0 string-address
 contract is DB-only, using canonical syntax such as `DB1,TIME100`.
+
+### Siemens TIME_OF_DAY (TOD)
+
+Use `TOD` for a clock value such as a scheduled start time. Both address
+forms below refer to the same four bytes in DB1.
+
+```python
+from datetime import time
+
+start = client.read(["DB1,TOD104"])[0]
+client.write(["DB1,TIME_OF_DAY104"], [time(6, 30, 0, 250_000)])  # 06:30:00.250
+```
+
+Pass a `datetime.time` without a timezone and with exact millisecond precision.
+This updates a DB variable and leaves the CPU system clock unchanged.
+See the [API reference](docs/API_REFERENCE.md#time_of_day-tod) for arrays and error handling.
 
 ### Monitoring and Metrics
 

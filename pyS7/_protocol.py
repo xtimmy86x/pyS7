@@ -4,6 +4,7 @@ import logging
 import struct
 from datetime import timedelta
 
+from ._time import decode_tod
 from .constants import (
     MAX_PDU_SIZE,
     MIN_PDU_SIZE,
@@ -145,6 +146,8 @@ def parse_tag_value(
     tag: S7Tag, data_bytes: bytes, tags_map: dict[S7Tag, S7Tag] | None = None
 ) -> Value:
     del tags_map
+    if tag.data_type == DataType.TOD:
+        return decode_tod(data_bytes, 0, tag.length)
     if tag.data_type == DataType.BIT:
         return bool(data_bytes[0])
     if tag.data_type == DataType.STRING:
