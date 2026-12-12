@@ -35,6 +35,7 @@ def test_data_type_values_and_s7any_mapping() -> None:
         "USINT": 11,
         "SINT": 12,
         "TIME": 13,
+        "TOD": 14,
         "LREAL": 31,
     }
     assert S7ANY_DATA_TYPE[DataType.TIME] == 0x07

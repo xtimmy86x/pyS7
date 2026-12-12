@@ -1453,6 +1453,8 @@ class S7Client:
             map_address_to_tag(address=tag) if isinstance(tag, str) else tag
             for tag in tags
         ]
+        # Check temporal values before processing any chunked strings.
+        validate_time_values(tags_list, values)
 
         self.logger.debug(
             f"Writing {len(tags_list)} tag(s) to PLC with detailed results"

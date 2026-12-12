@@ -168,6 +168,7 @@ class DataType(Enum):
     USINT = 11  # unsigned INT 8 bit
     SINT = 12  # signed INT 8 bit
     TIME = 13  # signed 32-bit duration in milliseconds
+    TOD = 14  # unsigned 32-bit milliseconds since midnight
     LREAL = 0x1F  # FLOAT 64 bit
 
 
@@ -187,6 +188,7 @@ S7ANY_DATA_TYPE: Dict[DataType, int] = {
     DataType.USINT: 0x02,
     DataType.SINT: 0x02,
     DataType.TIME: 0x07,
+    DataType.TOD: 0x06,  # Read the DB field as a DWORD.
     DataType.LREAL: 0x04,
 }
 
@@ -205,6 +207,7 @@ DataTypeSize: Dict[DataType, int] = {
     DataType.USINT: 1,
     DataType.SINT: 1,
     DataType.TIME: 4,
+    DataType.TOD: 4,
     DataType.LREAL: 8,
 }
 

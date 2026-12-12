@@ -927,6 +927,8 @@ class AsyncS7Client:
         tags_list: List[S7Tag] = [
             map_address_to_tag(address=t) if isinstance(t, str) else t for t in tags
         ]
+        # Check temporal values before processing any chunked strings.
+        validate_time_values(tags_list, values)
 
         async with self._io_lock:
             if not self.is_connected:

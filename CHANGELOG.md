@@ -8,7 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Support Siemens `TIME_OF_DAY` as `DataType.TOD` with `datetime.time` values
+  and millisecond precision. Both clients accept DB addresses such as
+  `DB1,TOD104` and `DB1,TIME_OF_DAY104`, plus arrays via `S7Tag`.
+
 ### Fixed
+- Validate `TIME` and `TOD` before `write_detailed()` sends a chunked string
+  in the same operation.
 - Decode and encode `STRING` and `CHAR` consistently as Latin-1, preserving
   extended characters such as `°`, `ü`, and `é` in normal, optimized, detailed,
   and chunked transfers for both synchronous and asynchronous clients.
