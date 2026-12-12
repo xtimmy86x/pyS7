@@ -6,16 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
-## [Unreleased]
+## [Unreleased] (3.2.0)
 
 ### Added
 - Support Siemens `TIME_OF_DAY` as `DataType.TOD` with `datetime.time` values
   and millisecond precision. Both clients accept DB addresses such as
   `DB1,TOD104` and `DB1,TIME_OF_DAY104`, plus arrays via `S7Tag`.
+  The maintainer verified correct reads and writes on a physical S7-1200.
 
 ### Fixed
 - Validate `TIME` and `TOD` before `write_detailed()` sends a chunked string
   in the same operation.
+
+## [3.1.2] - 2026-10-22
+
+### Fixed
 - Decode and encode `STRING` and `CHAR` consistently as Latin-1, preserving
   extended characters such as `°`, `ü`, and `é` in normal, optimized, detailed,
   and chunked transfers for both synchronous and asynchronous clients.
@@ -30,6 +35,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Non-optimized CHAR reads use Latin-1 instead of implicit UTF-8, matching the
   other single-byte text paths. ASCII values and WSTRING encoding are unchanged.
+
+## [3.1.1] - 2026-08-23
+
+### Fixed
+- Fixed `WSTRING` chunk handling for data ending exactly at the PDU boundary.
 
 ## [3.1.0] - 2026-08-20
 
